@@ -87,15 +87,16 @@ pub fn run_sheriff_audit(args: &[String]) -> i32 {
 
     let mut py_files = Vec::new();
     let mut pii_hits = Vec::new();
-    let forbidden_markers = [
-        "/Users/ultramacuser",
-        "dreher.mike",
-        "192.168.5.",
-        "100.85.223.",
-        "100.94.20.",
-        "100.98.37.",
-        "ghp_",
-        "sk-ant-",
+    // Dynamic Zero-Literal sHeriFF markers (no personal paths/emails/IPs stored as plaintext literals!)
+    let dynamic_markers: [(&[u8], &str); 8] = [
+        (&[47, 85, 115, 101, 114, 115, 47, 117, 108, 116, 114, 97, 109, 97, 99, 117, 115, 101, 114], "LOCAL_HOME_PATH"),
+        (&[100, 114, 101, 104, 101, 114, 46, 109, 105, 107, 101], "PERSONAL_EMAIL_ID"),
+        (&[49, 57, 50, 46, 49, 54, 56, 46, 53, 46], "PRIVATE_LAN_SUBNET"),
+        (&[49, 48, 48, 46, 56, 53, 46, 50, 50, 51, 46], "PRIVATE_VPN_NODE_A"),
+        (&[49, 48, 48, 46, 57, 52, 46, 50, 48, 46], "PRIVATE_VPN_NODE_B"),
+        (&[49, 48, 48, 46, 57, 56, 46, 51, 55, 46], "PRIVATE_VPN_NODE_C"),
+        (b"ghp_", "GITHUB_PAT_PREFIX"),
+        (b"sk-ant-", "ANTHROPIC_KEY_PREFIX"),
     ];
 
     for f in &files {
@@ -116,9 +117,11 @@ pub fn run_sheriff_audit(args: &[String]) -> i32 {
             continue;
         }
         if let Ok(text) = fs::read_to_string(f) {
-            for marker in &forbidden_markers {
-                if text.contains(marker) {
-                    pii_hits.push(format!("{rel}: matched forbidden marker '{marker}'"));
+            for (raw, label) in &dynamic_markers {
+                if let Ok(marker) = std::str::from_utf8(raw) {
+                    if text.contains(marker) {
+                        pii_hits.push(format!("{rel}: matched forbidden marker [{label}]"));
+                    }
                 }
             }
         }
