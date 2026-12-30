@@ -4,10 +4,10 @@
 
 # halogen-flash-server
 
-> **NALA Zero-Python Rust Fork (`Master-MD/NALA-halogen-flash-server`):**
-> All 7 upstream Python scripts (`tools/*.py`, previously 17.2% Python) have been replaced by **`nala-halogen-rs`**, a 100% Native Pure Safe Rust (Edition 2024, `#![forbid(unsafe_code)]`, 0 external crates, 0.0% Python) binary with daily automated upstream sync from `peonist-ai/halogen-flash-server`. The official upstream container image (`ghcr.io/peonist-ai/halogen-flash-server:0.21.0`) is used unmodified per [LICENSE.md](LICENSE.md) and [TRADEMARKS.md](TRADEMARKS.md).
+> **NALA Zero-Python Rust Fork (`Master-MD/NALA-halogen-flash-server`, `v0.27.0-nala.2`):**
+> All 7 upstream Python scripts (`tools/*.py`, previously 17.2% Python) have been replaced by **`nala-halogen-rs`**, a 100% Native Pure Safe Rust (Edition 2024, `#![forbid(unsafe_code)]`, 0 external crates, 0.0% Python) binary with daily automated upstream sync from `peonist-ai/halogen-flash-server`, hardened `sHeriFF` security gates (16 MiB DoS cap, CRLF guard, Zero-Literal PII/secret scan, Version SSOT), live `/metrics` scraping, `dream-report`, and an offline [AAA 2-Click Dream/REA/RSI Cockpit](docs/nala/NALA_HALOGEN_2CLICK_COCKPIT.html). The official upstream container image (`ghcr.io/peonist-ai/halogen-flash-server:0.27.0`) is used unmodified per [LICENSE.md](LICENSE.md) and [TRADEMARKS.md](TRADEMARKS.md).
 >
-> **5-Language NALA Docs:** [Deutsch](docs/nala/README_DE.md) · [English](docs/nala/README_EN.md) · [Francais](docs/nala/README_FR.md) · [Italiano](docs/nala/README_IT.md) · [Rumantsch](docs/nala/README_RM.md) · [FAQ](FAQ.md) · [Caveman Guide](CAVEMAN_GUIDE.md) · [5-Lang License Summary](LICENSE_SUMMARY_5LANG.md)
+> **5-Language NALA Docs:** [Deutsch](docs/nala/README_DE.md) · [English](docs/nala/README_EN.md) · [Francais](docs/nala/README_FR.md) · [Italiano](docs/nala/README_IT.md) · [Rumantsch](docs/nala/README_RM.md) · [FAQ](FAQ.md) · [Caveman Guide](CAVEMAN_GUIDE.md) · [5-Lang License Summary](LICENSE_SUMMARY_5LANG.md) · [2-Click Cockpit](docs/nala/NALA_HALOGEN_2CLICK_COCKPIT.html)
 
 **halogen™ is the fastest way to run Qwen3.8-Flash-Next on AMD Strix Halo,
 and it is built for agents: deep into a long session, each turn starts
@@ -57,7 +57,8 @@ At temperature 0, output is byte-identical to serial greedy decode.
 Speculation here is a pure speed optimization, verified on every release, not
 a quality trade. Since 0.6.0 there are two draft sources, the model's own
 draft head and the request's own text (prompt lookup), and the guarantee
-covers both.
+covers both. Since 0.22.0 prompt lookup also drafts under sampling, and the output
+distribution stays exactly the one you get without it.
 
 **Qwen3.8-27B** runs in the same image: put `qwen38-27b-ht4.hgn` (12.8 GiB) in your models folder and name it with
 `HALOGEN_CHECKPOINT`. Decode 37.9 tok/s on one request with drafting (15.1 without), prefill 578 / 605 / 530 tok/s at 2,048 /
@@ -65,8 +66,21 @@ covers both.
 [Measured](docs/performance.md#0210-qwen38-27b-new-and-flash-next-unchanged)). Images and LoRA adapters work on it too;
 [the Qwen3.8-27B page](docs/qwen3.8-27b.md) has the files and the setup.
 
-0.21.0: Qwen3.8-27B now runs in the same image as Qwen3.8-Flash-Next, with image input and LoRA adapters; name its checkpoint and the server serves it. Flash-Next is unchanged
-([CHANGELOG](CHANGELOG.md)).
+**Qwen4-35B-A3B** runs in the same image, and reads images since 0.22.2: put
+`qwen4-35b-a3b-ht4.hgn` (18.4 GB), its lookup table and its draft head from `peonist-ai/halogen-qwen4-35b-a3b-ht4` in your
+models folder and name the checkpoint with `HALOGEN_CHECKPOINT`. It is built for many sessions at once: 436 tok/s in total
+at 64 streams and 161 tok/s on one stream (greedy), prefill about 3,400 / 3,300 tok/s at 8,192 / 32,768 tokens, measured
+on the published image with `HALOGEN_KV_SLOTS=64` for the 64 streams (see
+[Measured](docs/performance.md#0220-qwen4-35b-a3b-new-flash-next-qwen38-27b)).
+A 5-bit checkpoint (23.4 GB), closer to the original model, is in `peonist-ai/halogen-qwen4-35b-a3b-ht5` since 0.24.0.
+[The Qwen4-35B-A3B page](docs/qwen4-35b-a3b.md) has the files and the setup.
+
+0.27.0: LoRA adapters on Loom programs, picked per request, and more room for reasoning in short Loom replies ([CHANGELOG](CHANGELOG.md)). Since 0.26.0: Loom programs can make a 3D model from several pictures and keep room for the answer in short replies, a change aimed at engine exits on Linux 7.3.9 and later, and the server reconnects to its engine by itself ([CHANGELOG](CHANGELOG.md)). Since 0.25.0: Loom programs that make music, sound effects, speech, images and 3D models, or transcribe speech, now open; simultaneous image requests no longer freeze one ([CHANGELOG](CHANGELOG.md)). Since 0.24.2: Loom programs use the server's request defaults, keep the cache when an image is added, and take required tool calls and thinking budgets; faster first token on short Qwen4-35B-A3B prompts ([CHANGELOG](CHANGELOG.md)). Since 0.24.0: a 5-bit Qwen4-35B-A3B checkpoint, closer to the original model, and a newly trained block drafter ([CHANGELOG](CHANGELOG.md)). Since 0.23.13: faster Qwen4-35B-A3B prefill and decode ([CHANGELOG](CHANGELOG.md)). Since 0.23.12: on Loom programs, requests that share a prompt read it once, and streaming, disconnects and metrics are fixed ([CHANGELOG](CHANGELOG.md)). Since 0.23.11: for Loom programs, an optional prompt cache on disk that survives restarts, and several fixes ([CHANGELOG](CHANGELOG.md)). Since 0.23.10: faster Qwen4-35B-A3B long prompts, Qwen4-35B-A3B's draft acceptance figure no longer reads above 100%, and Loom programs honor the slot count and no longer stop under extra load ([CHANGELOG](CHANGELOG.md)). Since 0.23.9: faster Qwen4-35B-A3B drafting on prose and long prompts, and a fix for an engine exit on short replies with thinking on ([CHANGELOG](CHANGELOG.md)). Since 0.23.8: faster Qwen4-35B-A3B prefill on long prompts ([CHANGELOG](CHANGELOG.md)). Since 0.23.7: fixes a Qwen4-35B-A3B crash with sampled tool-calling sessions under load, and Loom programs can return token logprobs (opt-in) ([CHANGELOG](CHANGELOG.md)). Since 0.23.6: Qwen4-35B-A3B drafts faster with a block drafter, alone and with several sessions at once; greedy replies are unchanged ([CHANGELOG](CHANGELOG.md)). Since 0.23.5: four reported problems are fixed (JSON schema replies on Qwen4-35B-A3B with many sessions at once, the disk prompt cache on Qwen4-35B-A3B, the model field, string-or-list tool arguments) ([CHANGELOG](CHANGELOG.md)). Since 0.23.4: Qwen4-35B-A3B serves many sessions at once faster and with less waiting, with the same greedy replies ([CHANGELOG](CHANGELOG.md)). Since 0.23.3: six reported problems are fixed (tool search on Qwen4-35B-A3B, reasoning on `/v1/responses`, opt-in CORS, cache and pool metrics, opt-in schema keywords, an opt-in table warm-up), Qwen4-35B-A3B serves eight sessions at once by default as 0.23.0 announced, and reads prompts faster with the same output (about 9 to 10% at 32,000 tokens; [Measured](docs/performance.md#0233-qwen4-35b-a3b-prompt-processing), [CHANGELOG](CHANGELOG.md)). Since 0.23.2: Qwen4-35B-A3B drafts for up to 64 sessions at once (about 18% more tokens per second at 16 sessions, greedy) and decodes faster with the same replies; set `HALOGEN_KV_SLOTS` (for example to 16 or 32) to serve that many sessions ([Measured](docs/performance.md#0232-qwen4-35b-a3b-with-many-sessions-at-once)). Since 0.23.1: `/metrics` and `/slots` count prompt processing while it runs, for every request ([CHANGELOG](CHANGELOG.md)). Since 0.23.0: Loom programs run inside the server ([Loom programs](docs/loom.md)); Qwen4-35B-A3B prefills long prompts faster and serves eight sessions at once by default; five reported problems are fixed ([CHANGELOG](CHANGELOG.md)). Since 0.22.4: Qwen4-35B-A3B drafts with a new, faster draft head (`qwen4-35b-a3b-drafter-v2.hgn`; decode about 4% faster
+at 1 session, [CHANGELOG](CHANGELOG.md)). Since 0.22.3 Qwen4-35B-A3B samples with Qwen's own settings when a client
+sends none. Since 0.22.2 Qwen4-35B-A3B reads images: put `qwen4-35b-a3b-vision.hgn` beside the
+checkpoint and add `-e HALOGEN_VISION_TOWER=1` ([Images](docs/images.md)). Since 0.22.1 `halogen quant` turns
+your own fine-tune of Qwen4-35B-A3B or Flash-Next into a halogen checkpoint calibrated on your text
+([Quantize your own fine-tune](docs/quantize.md)).
 
 Since 0.7.0 the engine also opens a **llama.cpp GGUF** of this model directly:
 point it at the file you already have (unsloth's `UD-IQ4_XS`, say) and it
@@ -113,7 +127,7 @@ podman run --rm -p 8731:8731 \
   --ipc=host --ulimit memlock=-1:-1 \
   -e HALOGEN_DOWNLOAD=peonist-ai/halogen-qwen3.8-flash-next \
   -v ~/halogen-models:/models \
-  ghcr.io/peonist-ai/halogen-flash-server:0.21.0
+  ghcr.io/peonist-ai/halogen-flash-server:0.27.0
 ```
 
 The weights come from
@@ -129,9 +143,9 @@ file, and upgrading from an older checkpoint.
 ### Flint preview
 
 A separate image serves RecursiveSI's Flint (40B mixture-of-experts, about
-2B active, Apache-2.0) as a preview; `:latest` above is unchanged. On first
-start it downloads the int4 weights (about 21 GB) into `~/halogen-models` and
-checks them against the tested revision:
+2.5B active, Apache-2.0) as a preview; `:latest` above is unchanged. On first
+start it downloads Flint 1.1's int4 weights (about 25 GB) into
+`~/halogen-models` and checks them against the tested revision:
 
 ```bash
 podman run --rm -p 8731:8731 \
@@ -139,10 +153,11 @@ podman run --rm -p 8731:8731 \
   --ipc=host --ulimit memlock=-1:-1 \
   -e HALOGEN_SERVE_MODEL=flint \
   -v ~/halogen-models:/models \
-  ghcr.io/peonist-ai/halogen-flash-server:0.18.14-flint-preview
+  ghcr.io/peonist-ai/halogen-flash-server:0.21.0-flint-preview
 ```
 
-The preview image is built from 0.18.14 and does not carry later fixes.
+The preview image is built from 0.21.0 and does not carry later fixes. To
+serve the first Flint instead, add `-e HALOGEN_FLINT_CHECKPOINT=/models/flint-int4`.
 
 It is a preview: prefill slows past roughly 80-90k tokens of context, and
 speculative decoding is opt-in (`HALOGEN_FLINT_SPEC=1`) and greedy-only.

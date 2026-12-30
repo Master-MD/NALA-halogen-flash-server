@@ -6,7 +6,7 @@
 ## Perche questo fork?
 Il repository upstream includeva il 17.2% di Python (`tools/*.py`) per benchmark, validazione documentazione, redirect e rendering del sito. Questo fork NALA elimina **tutti i 7 file Python** sostituendoli con un singolo binario Rust nativo senza dipendenze esterne (`nala-halogen-rs`).
 
-L'immagine container ufficiale (`ghcr.io/peonist-ai/halogen-flash-server:0.21.0`) viene usata senza modifiche nel pieno rispetto di `LICENSE.md` e `TRADEMARKS.md`.
+L'immagine container ufficiale (`ghcr.io/peonist-ai/halogen-flash-server:0.27.0`) viene usata senza modifiche nel pieno rispetto di `LICENSE.md` e `TRADEMARKS.md` (Qwen4-35B-A3B, Loom v0.27.0 + LoRA, Linux 7.3.9+ Auto-Reconnect, `sHeriFF` 16 MiB Cap & [Cockpit 2-Click](NALA_HALOGEN_2CLICK_COCKPIT.html)).
 
 ## Requisiti Hardware
 I kernel del motore sono compilati esclusivamente per **AMD Strix Halo (`gfx1151`, es. Ryzen AI Max+ 395 / Radeon 8060S con 128 GB UMA)** su Linux (`/dev/kfd`, `/dev/dri`).

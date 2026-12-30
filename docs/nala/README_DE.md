@@ -6,7 +6,12 @@
 ## Warum dieser Fork?
 Das Upstream-Repository enthielt 17.2% Python (`tools/*.py`) fuer Benchmarks, Doku-Pruefung, Redirect-Generierung und Website-Rendering. In diesem NALA-Fork wurden **alle 7 Python-Dateien vollstaendig entfernt** und durch eine einzige, blitzschnelle, abhaengigkeitsfreie Rust-Binary (`nala-halogen-rs`) ersetzt.
 
-Das offizielle Container-Image (`ghcr.io/peonist-ai/halogen-flash-server:0.21.0`) bleibt gemaess `LICENSE.md` und `TRADEMARKS.md` unveraendert.
+Das offizielle Container-Image (`ghcr.io/peonist-ai/halogen-flash-server:0.27.0`) bleibt gemaess `LICENSE.md` und `TRADEMARKS.md` unveraendert.
+
+## Neu in v0.27.0-nala.2
+- **Upstream `v0.27.0`:** Qwen4-35B-A3B (HT4/HT5, bis 64 Sessions / 436 tok/s), Loom-Programme (Musik, SFX, Speech, Bilder, Multi-Foto-3D, Per-Request LoRA), `halogen quant/calibrate`, Linux 7.3.9+ Engine-Exit-Fix & Auto-Reconnect.
+- **Rust Hardening & Telemetrie:** `sHeriFF` 16 MiB OOM-DoS-Cap, CRLF-Header-Guard, 12 Zero-Literal Secret/PII-Marker, `VERSION == Cargo.toml` SSOT-Check, `--model`/`--lora` Benchmark-Flags, `metrics` (`/metrics` JSON-Scraper) & `dream-report`.
+- **AAA 2-Klick Cockpit:** [NALA_HALOGEN_2CLICK_COCKPIT.html](NALA_HALOGEN_2CLICK_COCKPIT.html) (Loesungsmatrix, Delta-Matrix & Multi-IDE Prompt-Generator).
 
 ## Hardware-Voraussetzung (Wichtig!)
 Die Engine-Kernels sind exklusiv fuer **AMD Strix Halo (`gfx1151`, z.B. Ryzen AI Max+ 395 / Radeon 8060S mit 128 GB Unified Memory)** kompiliert.

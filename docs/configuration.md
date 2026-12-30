@@ -1,6 +1,6 @@
 # Configuration
 
-Full list in [`docs/FLAGS.md`](FLAGS.md). The ones that matter:
+Full list in [`docs/FLAGS.md`](FLAGS.md). `HALOGEN_CHECKPOINT` names the checkpoint to serve: a `.hgn` file, or since 0.23.0 a Loom package folder that holds a `model.json` ([Loom programs](loom.md)). The ones that matter:
 
 | variable | default | what it does |
 |---|---|---|
@@ -9,7 +9,9 @@ Full list in [`docs/FLAGS.md`](FLAGS.md). The ones that matter:
 | `HALOGEN_BIND` | `127.0.0.1` | Engine bind address. Loopback when engine and API share a container; `0.0.0.0` only for the split topology, where it stays unpublished. |
 | `HALOGEN_CTX` | `262144` | The most one request may use, the model's full native context. It bounds a **request**, not an allocation. |
 | `HALOGEN_KV_POOL_POSITIONS` | `2 x HALOGEN_CTX` | **The memory knob.** Positions resident across all conversations, about 29.5 KiB each. [See below](#context-and-memory-one-kv-pool-several-conversations). |
-| `HALOGEN_KV_SLOTS` | `4` | Conversations generating at once. A slot costs about 115 MB of its own state (about half that since 0.20.5); **it is not the memory knob**; the pool is. |
+| `HALOGEN_KV_SLOTS` | `4`, `8` on Qwen4-35B-A3B | Conversations generating at once. A slot costs about 115 MB of its own state (about half that since 0.20.5); **it is not the memory knob**; the pool is. |
+| `HALOGEN_LOOM_PRESET` | unset (the package card's default) | Which preset of a Loom package to run, for example `chat`. Only read when `HALOGEN_CHECKPOINT` is a Loom package folder. See [Loom programs](loom.md). |
+| `HALOGEN_LOOM_SAMPLER` | `1` | On a Loom package: `1` applies halogen's sampler overlay where the package takes it (structured output, strict tools, penalties, `min_p`, `logit_bias`); `0` serves the package as shipped and refuses those controls by name. |
 | `HALOGEN_PROMPT_CACHE` | `2` | Session prefix reuse. On by default. `1` for byte-identical repeat answers, `0` for off. [See below](#choosing-a-cache-mode). |
 | `HALOGEN_MATMUL_TUNING_FILE` | **baked into the image** | A tuned GEMM plan, on by default, at no measured quality cost. The published prefill numbers include it. |
 | `HALOGEN_CK_OVERLAY` | unset | Only for the older `w4b` checkpoint: which precision sidecar to read. The default checkpoint carries its own precision and takes none. [See above](precision.md#precision-what-you-get-and-how-to-trade-it). |
@@ -28,7 +30,7 @@ conversation from the start or pick up where it left off.
 | | what it does | follow-up turn at 100k | repeat answers identical? |
 |---|---|---|---|
 | **`2`** *(default)* | Saves its place at the end of the system prompt, at the start of the last message and at the end of every request | **~2 s** | no |
-| `1` | Saves its place only at fixed checkpoints | ~17 s typical, ~32 s worst | **yes** |
+| `1` | Saves its place once a request, at the last prefill chunk boundary at or below the end of the prompt | ~17 s typical, ~32 s worst | **yes** |
 | `0` | Never saves its place | ~88 s | yes |
 
 The follow-up figures are measured over a 20-turn conversation growing from
@@ -50,6 +52,20 @@ is what a conversation measures.
 evaluation suites, regression tests, A/B comparisons, or anything audited.
 With `1`, an answer served from the cache is byte-for-byte what a cold run
 would have produced.
+
+Where mode `1` saves: once per request, at the last multiple of the prefill
+chunk (`HALOGEN_PREFILL_CHUNK`, 32,768 by default) at or below the end of the
+prompt. A 75,000-token prompt saves at 65,536. A 200,000-token prompt saves at
+196,608 only, not at every boundary below it. A prompt shorter than one chunk
+saves nothing, so the system prompt gets no save of its own. None of the
+default's other places (the end of the system prompt, the start of the last
+message, the end of the request, the end of the reply) are saved in mode `1`.
+A follow-up turn re-reads everything past the last boundary it crossed, so its
+cost climbs as the conversation grows and drops again at the next boundary.
+Because the save sits below the end of the prompt, a later request that shares
+the conversation up to that boundary resumes from it even if it is shorter or
+ends differently. `HALOGEN_PREFILL_CHUNK=8192` makes the boundaries finer, at
+about 13% less prefill throughput.
 
 **Use `0` for many short unrelated prompts.** Nothing is shared between them,
 so saving state is pure overhead.
@@ -343,7 +359,10 @@ most recently *used* history entries, not the newest: a harness that sends
 the whole history plus a side question (an idle recap, say) and then drops
 that turn continues from where the side turn branched. Conversations taking
 turns each resume from their own state, and requests that share a system
-prompt and ask different things resume from it as well.
+prompt and ask different things resume from it as well. These counts are the
+default mode's. With `HALOGEN_PROMPT_CACHE=1` a request adds at most one entry
+(see [Choosing a cache mode](#choosing-a-cache-mode)), and the same cap and
+eviction rule apply.
 
 | lever | when |
 |---|---|
@@ -402,6 +421,7 @@ Upgrading to 0.20.5 starts a new subtree (the saved state format changed): the
 first conversations after the upgrade are read again.
 `HALOGEN_CACHE_PRUNE_OLD=1` removes them at startup and names each one with
 its size; the default keeps them so a rollback finds its cache warm.
+A Loom program and halogen's own engines each remove only their own subtrees.
 Stopping the server flushes the last turn before it exits, so give it a
 moment to stop (the bundled compose sets a 60-second stop grace period).
 
@@ -424,7 +444,7 @@ on the reference machine:
 | quality at 1k-32k | perplexity +0.4-0.6% on three corpora (most of it above 8k positions); the 240-case retrieval battery reads 236/240 against 238/240 unscaled, chat register 100% at every depth in both |
 | speculative decode at 8k-30k context | accepts 5-15 points fewer drafts, about 10% slower than unscaled |
 | above 32k | needle retrieval, chat register, three needles at three positions: 9/9 at 262,144 unscaled, 9/9 scaled, 9/9 at 1,000,000 |
-| memory | a 1M KV cache is ~25 GB, which on a 128 GB machine leaves no room for the default prefill arena: past the native context the server caps `HALOGEN_MAX_TOK` at 16384 (prefill about 9% slower) and prints it |
+| memory | a 1M KV cache is ~25 GB, which on a 128 GB machine leaves no room for the default prefill arena: past the native context the server caps `HALOGEN_MAX_TOK` at 16384 (prefill about 9% slower) and prints it. Qwen4-35B-A3B's native context is 1M: it keeps 32,768 unless the KV pool and that working memory together exceed the GPU memory limit the driver reports, and then caps at 16384, prints why, and keeps the pool you set |
 
 A 1,004,581-token prompt prefills in 17.9 minutes (937 tok/s, served, cold)
 and decodes at 38 tok/s with the default speculative drafter, 32 serial in
@@ -559,7 +579,7 @@ podman run --rm --name halogen -p 8731:8731 \
   -e HALOGEN_DOWNLOAD=peonist-ai/halogen-qwen3.8-flash-next \
   -v ~/halogen-models:/models \
   -v ~/halogen-records:/records -e HALOGEN_RECORD_DIR=/records \
-  ghcr.io/peonist-ai/halogen-flash-server:0.21.0
+  ghcr.io/peonist-ai/halogen-flash-server:0.27.0
 ```
 
 The startup log then says `request records ON in /records`, with the text

@@ -6,7 +6,7 @@
 ## Pertge quest fork?
 Il repository original cuntegneva 17.2% Python (`tools/*.py`) per benchmarks, controlla da documentaziun, redirects e rendering da la pagina web. Quest fork NALA eliminescha **tut las 7 datotecas Python** e las remplazza cun in sulet binari Rust nativ senza dependenzas (`nala-halogen-rs`).
 
-Il container uffizial (`ghcr.io/peonist-ai/halogen-flash-server:0.21.0`) vegn duvra senza midadas tenor `LICENSE.md` e `TRADEMARKS.md`.
+Il container uffizial (`ghcr.io/peonist-ai/halogen-flash-server:0.27.0`) vegn duvra senza midadas tenor `LICENSE.md` e `TRADEMARKS.md` (Qwen4-35B-A3B, Loom v0.27.0 + LoRA, Linux 7.3.9+ Auto-Reconnect, `sHeriFF` 16 MiB Cap & [Cockpit 2-Clics](NALA_HALOGEN_2CLICK_COCKPIT.html)).
 
 ## Hardware necessari
 Ils kernels dal motor funcziunan exclusivamain sin **AMD Strix Halo (`gfx1151`, p.ex. Ryzen AI Max+ 395 / Radeon 8060S cun 128 GB UMA)** sut Linux (`/dev/kfd`, `/dev/dri`).

@@ -39,6 +39,8 @@ fn ask(
     max_tokens: u64,
     drafter: Option<&str>,
     effort: &str,
+    model_opt: Option<&str>,
+    lora_opt: Option<&str>,
 ) -> Result<(JsonValue, f64), String> {
     let mut fields = vec![
         (
@@ -58,6 +60,12 @@ fn ask(
     ];
     if let Some(dr) = drafter {
         fields.push(("drafter".to_string(), JsonValue::String(dr.to_string())));
+    }
+    if let Some(m) = model_opt {
+        fields.push(("model".to_string(), JsonValue::String(m.to_string())));
+    }
+    if let Some(l) = lora_opt {
+        fields.push(("lora".to_string(), JsonValue::String(l.to_string())));
     }
     let body = JsonValue::Object(fields).to_json_string();
     let mut hdrs = Vec::new();
@@ -99,7 +107,7 @@ impl PromptCalib {
         lead: &str,
     ) -> Result<String, String> {
         if self.overhead.is_none() {
-            let (d1, _) = ask(api, auth, "x", 1, None, effort)?;
+            let (d1, _) = ask(api, auth, "x", 1, None, effort, None, None)?;
             let ov = d1
                 .get("usage")
                 .and_then(|u| u.get("prompt_tokens"))
@@ -107,7 +115,7 @@ impl PromptCalib {
                 .unwrap_or(1.0);
             self.overhead = Some(ov);
             let p20 = format!("x{}", FILLER.repeat(20));
-            let (d2, _) = ask(api, auth, &p20, 1, None, effort)?;
+            let (d2, _) = ask(api, auth, &p20, 1, None, effort, None, None)?;
             let pt20 = d2
                 .get("usage")
                 .and_then(|u| u.get("prompt_tokens"))
@@ -122,7 +130,7 @@ impl PromptCalib {
             let lead_tok = if let Some(&v) = self.leads.get(lead) {
                 v
             } else {
-                let (dl, _) = ask(api, auth, &format!("{lead}{FILLER}"), 1, None, effort)?;
+                let (dl, _) = ask(api, auth, &format!("{lead}{FILLER}"), 1, None, effort, None, None)?;
                 let pt = dl
                     .get("usage")
                     .and_then(|u| u.get("prompt_tokens"))
@@ -148,6 +156,8 @@ pub fn run(args: &[String]) -> i32 {
     let mut reps: usize = 3;
     let mut effort = "low".to_string();
     let mut tg_cases = String::new();
+    let mut model_flag: Option<String> = None;
+    let mut lora_flag: Option<String> = None;
     let mut as_json = false;
 
     let mut i = 0;
@@ -179,6 +189,14 @@ pub fn run(args: &[String]) -> i32 {
             }
             "--tg-cases" if i + 1 < args.len() => {
                 tg_cases = args[i + 1].clone();
+                i += 2;
+            }
+            "--model" if i + 1 < args.len() => {
+                model_flag = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--lora" if i + 1 < args.len() => {
+                lora_flag = Some(args[i + 1].clone());
                 i += 2;
             }
             "--json" => {
@@ -310,8 +328,16 @@ pub fn run(args: &[String]) -> i32 {
                         return 1;
                     }
                 };
-                let (d, wall) =
-                    match ask(&api, auth_header.as_deref(), &prompt, 1, dr.as_deref(), &effort) {
+                let (d, wall) = match ask(
+                    &api,
+                    auth_header.as_deref(),
+                    &prompt,
+                    1,
+                    dr.as_deref(),
+                    &effort,
+                    model_flag.as_deref(),
+                    lora_flag.as_deref(),
+                ) {
                         Ok(r) => r,
                         Err(e) => {
                             eprintln!("pp{target} request failed: {e}");
@@ -351,6 +377,8 @@ pub fn run(args: &[String]) -> i32 {
                         target,
                         dr.as_deref(),
                         &effort,
+                        model_flag.as_deref(),
+                        lora_flag.as_deref(),
                     ) {
                         Ok(r) => r,
                         Err(e) => {

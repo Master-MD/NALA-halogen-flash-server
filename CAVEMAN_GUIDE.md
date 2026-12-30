@@ -17,9 +17,11 @@ nala-halogen-rs sheriff-audit .
 nala-halogen-rs check-docs .
 ```
 
-## 3. Check Live Strix Halo Server
+## 3. Check Live Strix Halo Server (`v0.27.0`)
 ```bash
 nala-halogen-rs probe --api http://127.0.0.1:8731
+nala-halogen-rs metrics --api http://127.0.0.1:8731
+nala-halogen-rs dream-report .
 nala-halogen-rs halogen-bench --api http://127.0.0.1:8731 -p 512,2048 -n 128
 ```
 

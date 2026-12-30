@@ -23,7 +23,9 @@ fn print_help() {
            check-redirects [FLAGS]  Verify redirect stubs (--local SITE OUT | --live SITEMAP)\n\
            inject-blurbs [ROOT]     Parse one-line page blurbs from llms.txt (Zero-Python mkdocs hook)\n\
            probe [--api URL]        Probe a live halogen-flash-server (/health, /v1/models) for NALA/Lemonade\n\
-           sheriff-audit [ROOT]     Enforce 0.0% Python, Zero-PII, and intact LICENSE/TRADEMARKS\n\
+           metrics [--api URL]      Scrape live Prometheus /metrics (v0.23.1+ prompt/KV telemetry) as JSON\n\
+           dream-report [ROOT]      Emit structured Dream/REA/RSI readiness JSON for NALA Dream-Phase\n\
+           sheriff-audit [ROOT]     Enforce 0.0% Python, Zero-PII, Version SSOT, and intact LICENSE/TRADEMARKS\n\
            --version | -V           Print version (SSOT from VERSION)\n\
            --help    | -h           Print this help message",
         version()
@@ -54,6 +56,8 @@ fn main() {
         "check-redirects" => redirects::run_check_redirects(&args[1..]),
         "inject-blurbs" => redirects::run_inject_blurbs(&args[1..]),
         "probe" => cluster_probe::run_probe(&args[1..]),
+        "metrics" => cluster_probe::run_metrics(&args[1..]),
+        "dream-report" => cluster_probe::run_dream_report(&args[1..]),
         "sheriff-audit" => cluster_probe::run_sheriff_audit(&args[1..]),
         other => {
             eprintln!("Unknown command: '{other}'\nRun `nala-halogen-rs --help` for usage.");

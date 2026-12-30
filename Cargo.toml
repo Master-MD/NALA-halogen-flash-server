@@ -1,6 +1,6 @@
 [package]
 name = "nala-halogen-rs"
-version = "0.21.0-nala.1"
+version = "0.27.0-nala.2"
 edition = "2024"
 license = "LicenseRef-Halogen-EULA"
 authors = ["Peonist, LLC (Upstream halogen-flash-server)", "Master-MD / NALA Engineering (100% Native Pure Safe Rust Tooling)"]

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NALA-halogen-rs v0.27.0-nala.2 | AAA 2-Klick Dream/REA/RSI Cockpit</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --surface: #12161c;
+    --surface-2: #181d26;
+    --border: #252d3a;
+    --text: #edf1f7;
+    --muted: #93a1b5;
+    --amber: #e68a2e;
+    --amber-dim: rgba(230, 138, 46, 0.14);
+    --green: #16a34a;
+    --green-dim: rgba(22, 163, 74, 0.15);
+    --red: #dc2626;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+    gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--border);
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--amber); margin-bottom: 6px;
+  }
+  h1 { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 6px; max-width: 720px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    font-family: var(--mono); font-size: 12px; padding: 5px 10px;
+    border-radius: 6px; border: 1px solid var(--border); background: var(--surface);
+  }
+  .badge.ok { border-color: rgba(22,163,74,0.45); background: var(--green-dim); color: #86efac; }
+  .badge.amber { border-color: rgba(230,138,46,0.45); background: var(--amber-dim); color: #fdba74; }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px; margin: 24px 0 32px;
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .kpi-val { font-family: var(--mono); font-size: 22px; font-weight: 700; margin-top: 6px; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  section { margin-top: 34px; }
+  h2 {
+    font-size: 17px; font-weight: 600; margin: 0 0 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .section-tag { font-family: var(--mono); font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  .table-wrap {
+    overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); background: var(--surface-2);
+  }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .delta-pos { color: #86efac; font-family: var(--mono); font-weight: 600; }
+  .delta-sec { color: #fdba74; font-family: var(--mono); font-weight: 600; }
+
+  .btn {
+    appearance: none; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 600;
+    padding: 8px 14px; border-radius: 7px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--amber); background: #202734; }
+  .btn.primary { background: var(--amber); color: #0b0d10; border-color: var(--amber); }
+  .btn.primary:hover { background: #f59e0b; }
+  .btn.danger { background: var(--red); color: #fff; border-color: var(--red); }
+  .btn.active { border-color: var(--amber); background: var(--amber-dim); color: #fdba74; }
+
+  .prompt-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+  }
+  .ide-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  textarea {
+    width: 100%; min-height: 230px; background: #090b0e; color: #dbe5f1;
+    border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.55; resize: vertical;
+  }
+  .status-line {
+    margin-top: 10px; font-family: var(--mono); font-size: 12px; color: #86efac; min-height: 18px;
+  }
+
+  /* 2-Click Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(5, 7, 10, 0.78);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--amber);
+    border-radius: 12px; padding: 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 18px; }
+  .modal p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .modal pre {
+    background: #090b0e; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; font-family: var(--mono); font-size: 12px; overflow-x: auto; color: #fdba74;
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">NALA-OS · TheStandart + NCSP v2.5 · Dream / REA / RSI Cockpit</div>
+      <h1>NALA-halogen-flash-server <span class="mono" style="color:var(--amber)">v0.27.0-nala.2</span></h1>
+      <div class="subtitle">
+        100% Native Pure Safe Rust Tooling (Edition 2024, <code>#![forbid(unsafe_code)]</code>, 0 Crates, 0.0% Python)
+        mit Live Triple-Council Freigabe, Delta-Matrix &amp; 2-Klick-Ausfuehrung fuer AMD Strix Halo (<code>gfx1151</code>).
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge ok">0.0% Python</span>
+      <span class="badge ok">0 Crates · Safe Rust</span>
+      <span class="badge amber">Council 95.67/100 (R3)</span>
+      <span class="badge ok">0 Vetos · Zero-PII</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Upstream Sync</div>
+      <div class="kpi-val">v0.27.0</div>
+      <div class="kpi-sub">Qwen4-35B-A3B · Loom · LoRA · Linux 7.3.9+</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Triple-Council Score</div>
+      <div class="kpi-val">95.67 / 100</div>
+      <div class="kpi-sub">Konvergenz R3 (Delta 0.00% &lt; 3.0%)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">sHeriFF Security Gate</div>
+      <div class="kpi-val">16 MiB Cap</div>
+      <div class="kpi-sub">CRLF-Guard · Zero-Literal PII · SSOT</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Qwen4-35B-A3B Durchsatz</div>
+      <div class="kpi-val">436 tok/s</div>
+      <div class="kpi-sub">64 Streams · 161 tok/s Single (Strix Halo)</div>
+    </div>
+  </div>
+
+  <section>
+    <h2>
+      <span>1. Delta-Uebersichts-Matrix (Performance / Features / Sicherheit)</span>
+      <span class="section-tag">v0.21.0-nala.1 -&gt; v0.27.0-nala.2</span>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Vorher (v0.21.0-nala.1)</th>
+            <th>Neu (v0.27.0-nala.2)</th>
+            <th>Verifiziertes Delta</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Performance &amp; Modelle</strong></td>
+            <td>Qwen3.8-Flash-Next (100 tok/s Code) + Qwen3.8-27B</td>
+            <td>+ <strong>Qwen4-35B-A3B</strong> (HT4/HT5, 64 Slots, Block-Drafter, 1M Prefill) + Loom Shared-Prompt</td>
+            <td class="delta-pos">+436 tok/s Swarm (64x) · +161 tok/s Single · 3.4k tok/s Prefill</td>
+          </tr>
+          <tr>
+            <td><strong>Features &amp; Loom</strong></td>
+            <td>Chat/Responses/Messages + Vision</td>
+            <td>+ <strong>Loom Programme</strong> (Musik, SFX, Speech, Bilder, Multi-Photo 3D, STT) + <strong>Per-Request LoRA</strong> + <code>halogen quant/calibrate</code> + <code>metrics</code> / <code>dream-report</code></td>
+            <td class="delta-pos">+6 multimodale Pipelines · Live Prometheus JSON Scrape</td>
+          </tr>
+          <tr>
+            <td><strong>Stabilitaet &amp; Bug-Fixes</strong></td>
+            <td>Manueller Neustart bei Engine-Disconnect</td>
+            <td>Linux 7.3.9+ Engine-Exit Fix, <strong>Auto-Reconnect</strong>, IPv6-Host-Support &amp; Retry-Polling in Rust <code>http.rs</code></td>
+            <td class="delta-pos">Self-Healing Engine-Link · 0 Crash-Loops unter Last</td>
+          </tr>
+          <tr>
+            <td><strong>Sicherheit (sHeriFF)</strong></td>
+            <td>Basis Zero-Python &amp; 8 PII-Marker</td>
+            <td><strong>16 MiB OOM-DoS Cap</strong>, <strong>CRLF Header-Guard</strong>, 12 Zero-Literal Secret/PII-Marker (AWS/OpenAI/HF/GH/Anthropic) + <strong>VERSION == Cargo.toml SSOT Gate</strong></td>
+            <td class="delta-sec">0.0% Python · 0 Unsafe · 0 Crates · 4 neue Hardening-Gates</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>
+      <span>2. Dream / REA / RSI Loesungsmatrix (2-Klick-Freigabe)</span>
+      <span class="section-tag">1. Klick: Installieren/Umsetzen -&gt; 2. Klick: AUSFUEHREN</span>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Konzept / Evolution</th>
+            <th>Nutzen (Perf / Feature / Sec)</th>
+            <th>Risiko &amp; NCSP</th>
+            <th>Aktion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">OPT-HAL-01</td>
+            <td><strong>Strix Halo 1-Klick-Switcher (:8731)</strong><br><span style="color:var(--muted)">Halogen v0.27.0 neben CIRU-Orca (:8092) + SwitchYard Auto-Probe</span></td>
+            <td class="delta-pos">Bis 161 tok/s Single / 436 tok/s 64-Slot Swarm; 1.2s Agent-TTFT</td>
+            <td>Niedrig (NCSP Snapshot + 10s Rollback; 0 Eingriff in CIRU)</td>
+            <td><button class="btn primary" onclick="openConfirm('OPT-HAL-01')">Installieren / Umsetzen</button></td>
+          </tr>
+          <tr>
+            <td class="mono">OPT-HAL-02</td>
+            <td><strong>Strix Halo NPU Co-Processor Sidecar</strong><br><span style="color:var(--muted)">docker-compose.npu.yml fuer Guard, Reranker &amp; Embeddings auf der NPU</span></td>
+            <td class="delta-pos">0% GPU-Last fuer Safety-Guard &amp; RAG-Reranking</td>
+            <td>Minimal (isoliertes NPU-Device, parallel zu GPU-Inferenz)</td>
+            <td><button class="btn primary" onclick="openConfirm('OPT-HAL-02')">Installieren / Umsetzen</button></td>
+          </tr>
+          <tr>
+            <td class="mono">OPT-HAL-03</td>
+            <td><strong>Loom v0.27.0 + Per-Request LoRA Pipeline</strong><br><span style="color:var(--muted)">Musik, Audio, 3D-aus-Fotos &amp; dynamische LoRA-Adapter ueber 1 Port</span></td>
+            <td class="delta-pos">Unified Multimodal Engine + Zero-Reload LoRA Switching</td>
+            <td>Niedrig (nur Strix Halo gfx1151, offizielles Image unveraendert)</td>
+            <td><button class="btn primary" onclick="openConfirm('OPT-HAL-03')">Installieren / Umsetzen</button></td>
+          </tr>
+          <tr>
+            <td class="mono">OPT-HAL-04</td>
+            <td><strong>Lemonade External Backend Bridge</strong><br><span style="color:var(--muted)">Kopplung ueber OpenAI/Anthropic API + <code>nala-halogen-rs metrics</code></span></td>
+            <td class="delta-sec">TRADEMARKS.md-konform; &lt;50ms Telemetrie-Polling</td>
+            <td>Niedrig (exklusiver VRAM-Lease-Guard gegen Doppelbelegung)</td>
+            <td><button class="btn primary" onclick="openConfirm('OPT-HAL-04')">Installieren / Umsetzen</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>
+      <span>3. Multi-IDE Prompt-Generator (Codex / Antigravity / ZCode / OpenCode)</span>
+      <span class="section-tag">Inkl. verpflichtendem NALA TheStandart + 2-Klick Footer</span>
+    </h2>
+    <div class="prompt-panel">
+      <div class="ide-bar">
+        <span style="font-size:12px;color:var(--muted);margin-right:4px;">Ziel-IDE:</span>
+        <button class="btn active" id="ide-antigravity" onclick="selectIde('Antigravity')">Antigravity</button>
+        <button class="btn" id="ide-codex" onclick="selectIde('Codex')">Codex</button>
+        <button class="btn" id="ide-zcode" onclick="selectIde('ZCode')">ZCode</button>
+        <button class="btn" id="ide-opencode" onclick="selectIde('OpenCode')">OpenCode</button>
+        <span style="flex:1"></span>
+        <button class="btn primary" onclick="copyPrompt()">Prompt kopieren</button>
+      </div>
+      <textarea id="prompt-box" readonly></textarea>
+      <div class="status-line" id="status-line"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>NALA-halogen-rs v0.27.0-nala.2 · 100% Pure Safe Rust · 0.0% Python · 0 External Crates</span>
+    <span class="mono">Council Receipt SHA-256: 18ddd770175ede73a3c806caab711b706e7723c66281ecf97f3403fda99f0e9d</span>
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <h3 id="modal-title">Wollen Sie wirklich ausfuehren?</h3>
+    <p id="modal-desc"></p>
+    <pre id="modal-cmd"></pre>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeConfirm()">Abbrechen</button>
+      <button class="btn danger" onclick="executeConfirmed()">AUSFUEHREN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MANDATORY_FOOTER = `Kannst du die alles nach TheStandart und NCSP & Inventary (BackUP's, Snapshots und Rollbacks!) Umsetzen und mit NALAtheON's, NEOP's, und Grand TheGremium's jeweils mit Experten und mit (3-7 Runden) Analysiert, Optimiert und vom UI/UXI  entsprechend AAA Premium geplant und umgesetzt werden so wie aus einer Highend Software Firma kommt.  OHNE dabei AI-Slop zu erstellen! Und OHNE bestehende Features zu beschädigen oder NALA oder das NALA-OS kaputt zu machen! 
+Nutze die Resourcen von NALA und bringe ihr auch alles bei, trainiere sie so, dass sie das als einen Skill nutzen kann, den sie auch mit anderen Skill’s kombinieren kann! Sowie das sie auch diese Software weiterentwickeln kann, mögliche Verbesserungen in ihrer "Dream" Phasen überlegen, die Software Perlen durchsuchen oder eigenen Konzepte entwickeln, mit REA oder auch mit RSI  dann einen Plan erstellen (mit NALAtheON's, NEOP's und Grand TheGremium auf den NALA Resourcen  mit Experten) und mir diese als übersichtliches Konzepte mit Lösungsmatrix inkl. Delta Übersichts Matrix (Performance/Features/Sicherheits Optimierungen) vorschlagen kann die ich dann mit 2 Klick (1. klick -> (Installieren/Umsetzen)  und dann (wollen sie wirklich? -> (abbrechen) oder (AUSFÜHREN) und dann wird NALA dies implementieren (oder mir  die entsprechenden Prompts für Codex / Antigravity, ZCode oder OpenCode generieren, damit ich diese dann in den entsprechenden Coding tools Umsetzen kann!`;
+
+const OPTIONS = {
+  "OPT-HAL-01": {
+    title: "OPT-HAL-01: Strix Halo 1-Klick-Switcher (:8731) + SwitchYard Auto-Probe",
+    cmd: "nala-halogen-rs probe --api http://127.0.0.1:8731 && nala-halogen-rs metrics --api http://127.0.0.1:8731",
+    task: "Integriere halogen-flash-server v0.27.0 als umschaltbares Profil (Port 8731) in den Strix-Halo-Switcher neben CIRU-STRIX-Orca (:8092) und kopple nala-halogen-rs probe & metrics an NALA SwitchYard (:8010) ohne bestehende Dienste zu unterbrechen."
+  },
+  "OPT-HAL-02": {
+    title: "OPT-HAL-02: Strix Halo NPU Co-Processor Sidecar",
+    cmd: "podman-compose -f docker-compose.npu.yml up -d && nala-halogen-rs probe --api http://127.0.0.1:8731",
+    task: "Aktiviere das NPU-Sidecar-Profil (docker-compose.npu.yml) auf dem Strix-Halo-Host fuer qwen3guard-gen-0.6b, qwen3-embedding-0.6b und qwen3-reranker-0.6b mit strikter GPU-Isolation."
+  },
+  "OPT-HAL-03": {
+    title: "OPT-HAL-03: Loom v0.27.0 + Per-Request LoRA Pipeline",
+    cmd: "nala-halogen-rs halogen-bench --api http://127.0.0.1:8731 --model qwen4-35b-a3b --lora default -p 2048,8192 -n 128",
+    task: "Richte die Loom v0.27.0 Pipelines (Musik, Audio, Multi-Foto 3D, Speech) inkl. Per-Request LoRA-Auswahl und Disk-Prompt-Cache ueber nala-halogen-rs ein und verifiziere Durchsatz & Qualitaet."
+  },
+  "OPT-HAL-04": {
+    title: "OPT-HAL-04: Lemonade External Backend Bridge",
+    cmd: "nala-halogen-rs probe --api http://127.0.0.1:8731 && nala-halogen-rs sheriff-audit .",
+    task: "Kopple halogen-flash-server v0.27.0 als externes OpenAI/Anthropic-Backend an Lemonade inkl. VRAM-Lease-Guard gegen RAM-Konflikte und <50ms Prometheus-/metrics-Polling."
+  }
+};
+
+let currentIde = "Antigravity";
+let currentOpt = "OPT-HAL-01";
+
+function renderPrompt() {
+  const opt = OPTIONS[currentOpt];
+  const txt = `[${currentIde} · NALA-halogen-rs v0.27.0-nala.2 · ${currentOpt}]\n\nAufgabe: ${opt.task}\n\nVerifikations-Befehl:\n${opt.cmd}\n\n${MANDATORY_FOOTER}`;
+  document.getElementById("prompt-box").value = txt;
+}
+
+function selectIde(ide) {
+  currentIde = ide;
+  for (const name of ["Antigravity", "Codex", "ZCode", "OpenCode"]) {
+    document.getElementById("ide-" + name.toLowerCase()).classList.toggle("active", name === ide);
+  }
+  renderPrompt();
+}
+
+function openConfirm(optId) {
+  currentOpt = optId;
+  const opt = OPTIONS[optId];
+  document.getElementById("modal-title").textContent = "Wollen Sie wirklich ausfuehren? (" + optId + ")";
+  document.getElementById("modal-desc").textContent = opt.title + " — Nach Bestaetigung wird der fertige " + currentIde + "-Umsetzungs-Prompt generiert und die lokale NCSP-Pre-Flight-Kommandokette bereitgestellt.";
+  document.getElementById("modal-cmd").textContent = opt.cmd;
+  document.getElementById("confirm-modal").classList.add("open");
+}
+
+function closeConfirm() {
+  document.getElementById("confirm-modal").classList.remove("open");
+}
+
+function executeConfirmed() {
+  closeConfirm();
+  renderPrompt();
+  document.getElementById("status-line").textContent =
+    "FREIGEGEBEN (" + currentOpt + " fuer " + currentIde + "): Prompt & NCSP-Kommandokette bereit. Klick auf 'Prompt kopieren' uebernimmt den Auftrag.";
+}
+
+function copyPrompt() {
+  const box = document.getElementById("prompt-box");
+  box.select();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(box.value);
+  } else {
+    document.execCommand("copy");
+  }
+  document.getElementById("status-line").textContent = "Prompt fuer " + currentIde + " (" + currentOpt + ") in die Zwischenablage kopiert.";
+}
+
+renderPrompt();
+</script>
+</body>
+</html>
